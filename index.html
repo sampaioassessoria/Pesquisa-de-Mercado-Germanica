@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Análise Competitiva — Germânica Contabilidade</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+/* ── RESET & BASE ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;           /* NO page scroll */
+  background: #07090f;
+  color: #e2e8f0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+}
+
+/* ── APP SHELL ── */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  flex-shrink: 0;
+  height: 58px;
+  background: #0b1120;
+  border-bottom: 1px solid #18284a;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 20px;
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+.brand-icon {
+  width: 30px; height: 30px;
+  border-radius: 7px;
+  background: linear-gradient(135deg,#f0a500,#c97800);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 13px; color: #07090f;
+}
+.brand-name { font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; }
+.brand-sub  { font-size: 9px;  color: #2d4060; }
+
+.sep { width: 1px; height: 28px; background: #18284a; flex-shrink: 0; }
+
+/* Tabs */
+.tabs { display: flex; gap: 2px; }
+.tab {
+  padding: 6px 14px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #3a5070;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all .15s;
+  white-space: nowrap;
+  user-select: none;
+}
+.tab:hover  { color: #7a90a8; background: rgba(255,255,255,.04); }
+.tab.active { color: #3b82f6; background: rgba(59,130,246,.1); border-color: rgba(59,130,246,.2); }
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.top-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.2);
+  color: #22c55e; padding: 4px 10px; border-radius: 6px;
+  font-size: 10px; font-weight: 700; white-space: nowrap;
+}
+.top-date { font-size: 10px; color: #1e3050; }
+
+/* ── MAIN CONTENT ── */
+.main {
+  flex: 1;
+  min-height: 0;         /* crucial for flex shrink */
+  position: relative;
+}
+
+/* ── PANELS ── */
+.panel {
+  position: absolute;
+  inset: 0;
+  padding: 14px 18px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;       /* each panel manages its own scroll */
+}
+.panel.active { display: flex; }
+
+/* ── CARD ── */
+.card {
+  background: #0d1525;
+  border: 1px solid #18284a;
+  border-radius: 11px;
+  padding: 14px 18px;
+}
+.card.flex-col { display: flex; flex-direction: column; }
+
+.ct {                        /* card title */
+  font-size: 9px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .8px;
+  color: #1e3050;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 5px;
+}
+.ct em { font-style: normal; color: #5a7090; }
+
+/* chart wrapper fills remaining space */
+.cw { flex: 1; min-height: 0; position: relative; }
+
+/* ════════════════════════════════
+   TAB 0 — VISÃO GERAL
+   ════════════════════════════════ */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  gap: 10px;
+  flex-shrink: 0;
+}
+.kpi {
+  background: #0d1525;
+  border: 1px solid #18284a;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.kpi.gold-kpi {
+  border-color: rgba(240,165,0,.3);
+  background: linear-gradient(135deg,#100f08,#0f1525);
+  position: relative;
+  overflow: hidden;
+}
+.kpi.gold-kpi::after {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background: linear-gradient(90deg,transparent,#f0a500,transparent);
+}
+.kpi-ic  { font-size: 17px; margin-bottom: 5px; }
+.kpi-lb  { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: #1e3050; margin-bottom: 3px; }
+.kpi-v   { font-size: 24px; font-weight: 900; color: #fff; line-height: 1; }
+.gold-kpi .kpi-v { color: #f0a500; }
+.kpi-s   { font-size: 9px; color: #1e3050; margin-top: 2px; }
+
+.charts-2col {
+  display: grid;
+  grid-template-columns: 57% 1fr;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ════════════════════════════════
+   TAB 1 — CANAIS DIGITAIS
+   ════════════════════════════════ */
+.donuts-row {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 10px;
+  height: 195px;
+  flex-shrink: 0;
+}
+.donut-card {
+  background: #0d1525;
+  border: 1px solid #18284a;
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.donut-inner { flex: 1; min-height: 0; position: relative; }
+.donut-lbl {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  text-align: center; pointer-events: none;
+}
+.d-pct { font-size: 20px; font-weight: 900; line-height: 1; }
+.d-sub { font-size: 8.5px; color: #2d4060; margin-top: 2px; }
+
+.channel-card {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ════════════════════════════════
+   TAB 2 — TABELA
+   ════════════════════════════════ */
+.table-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tbl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #18284a transparent;
+}
+.tbl-scroll::-webkit-scrollbar { width: 4px; }
+.tbl-scroll::-webkit-scrollbar-thumb { background: #18284a; border-radius: 2px; }
+
+table { width: 100%; border-collapse: collapse; }
+thead { position: sticky; top: 0; z-index: 5; }
+thead th {
+  background: #0b1120;
+  padding: 9px 12px;
+  border-bottom: 1px solid #18284a;
+  font-size: 8.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .6px;
+  color: #1e3050; white-space: nowrap; text-align: left;
+}
+tbody tr { border-bottom: 1px solid rgba(24,40,74,.4); transition: background .1s; }
+tbody tr:hover { background: rgba(255,255,255,.02); }
+tbody tr.cli { background: rgba(240,165,0,.04); border-left: 2px solid rgba(240,165,0,.45); }
+tbody td { padding: 10px 12px; vertical-align: middle; }
+
+.co     { font-weight: 700; font-size: 12px; }
+.co.gd  { color: #f0a500; }
+.co-url { font-size: 9.5px; color: #1e3050; margin-top: 1px; }
+
+.bdg {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px 8px; border-radius: 4px;
+  font-size: 9.5px; font-weight: 700; white-space: nowrap;
+}
+.bdg.y { background: rgba(34,197,94,.09);  color: #22c55e; }
+.bdg.n { background: rgba(255,255,255,.03); color: #1e3050; }
+.bdg.s { background: rgba(240,165,0,.09);  color: #f0a500; }
+
+.pb {
+  display: inline-block; padding: 2px 8px;
+  border-radius: 4px; font-size: 9px; font-weight: 700;
+}
+.pb.g { background: rgba(147,51,234,.1); color: #c084fc; }
+.pb.m { background: rgba(59,130,246,.1); color: #60a5fa; }
+.pb.p { background: rgba(71,85,105,.1);  color: #475569; }
+.pb.c { background: rgba(240,165,0,.1);  color: #f0a500; }
+
+.sc-row  { display: flex; align-items: center; gap: 8px; }
+.sc-trk  { flex: 1; height: 5px; background: rgba(255,255,255,.04); border-radius: 3px; overflow: hidden; }
+.sc-fill { height: 100%; border-radius: 3px; }
+.sc-n    { font-size: 11px; font-weight: 800; min-width: 26px; text-align: right; }
+
+/* ════════════════════════════════
+   TAB 3 — JORNADA & INSIGHTS
+   ════════════════════════════════ */
+.ins-row {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+  flex-shrink: 0;
+}
+.ins {
+  background: #0d1525;
+  border: 1px solid #18284a;
+  border-radius: 10px;
+  padding: 16px;
+}
+.ins-n  { font-size: 30px; font-weight: 900; line-height: 1; margin-bottom: 5px; }
+.ins-t  { font-size: 12px; font-weight: 700; color: #e2e8f0; margin-bottom: 4px; }
+.ins-d  { font-size: 10.5px; color: #2d4060; line-height: 1.6; }
+
+.tl-card {
+  flex: 1;
+  min-height: 0;
+  background: #0d1525;
+  border: 1px solid #18284a;
+  border-radius: 11px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+}
+.tl-head { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: #1e3050; margin-bottom: 16px; }
+.tl-head em { font-style: normal; color: #5a7090; }
+
+.timeline {
+  display: flex;
+  position: relative;
+  flex: 1;
+  align-items: flex-start;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 14px; left: 36px; right: 36px;
+  height: 2px; background: #18284a;
+}
+.tl-it {
+  flex: 1; text-align: center;
+  padding-top: 38px; position: relative;
+}
+.tl-dot {
+  position: absolute; top: 6px; left: 50%;
+  transform: translateX(-50%);
+  width: 17px; height: 17px; border-radius: 50%;
+  background: #07090f; border: 2px solid #18284a; z-index: 1;
+}
+.tl-dot.done   { background: #22c55e; border-color: #22c55e; box-shadow: 0 0 10px rgba(34,197,94,.4); }
+.tl-dot.active { background: #f0a500; border-color: #f0a500; animation: glow 1.7s infinite; }
+@keyframes glow {
+  0%,100% { box-shadow: 0 0 8px rgba(240,165,0,.4); }
+  50%      { box-shadow: 0 0 20px rgba(240,165,0,.8); }
+}
+.tl-dt  { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); font-size: 8px; color: #1e3050; white-space: nowrap; }
+.tl-nm  { font-size: 11px; font-weight: 700; color: #c8d8f0; margin-bottom: 2px; }
+.tl-sb  { font-size: 9px; color: #2d4060; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══ TOP BAR ═══ -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">G</div>
+      <div>
+        <div class="brand-name">Germânica Contabilidade</div>
+        <div class="brand-sub">Análise Competitiva · Blumenau, SC</div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="tabs">
+      <div class="tab active" onclick="go(0)">📊 Visão Geral</div>
+      <div class="tab"        onclick="go(1)">📡 Canais Digitais</div>
+      <div class="tab"        onclick="go(2)">📋 Comparativo</div>
+      <div class="tab"        onclick="go(3)">🚀 Jornada & Insights</div>
+    </div>
+    <div class="topbar-right">
+      <div class="top-chip">✅ Estratégia Sampaio Assessoria</div>
+      <div class="top-date">Março 2026</div>
+    </div>
+  </div>
+
+  <!-- ═══ MAIN ═══ -->
+  <div class="main">
+
+    <!-- ── PANEL 0: VISÃO GERAL ── -->
+    <div class="panel active" id="p0">
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-ic">🏢</div>
+          <div class="kpi-lb">Concorrentes</div>
+          <div class="kpi-v">11</div>
+          <div class="kpi-s">mapeados em Blumenau</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-ic">🌐</div>
+          <div class="kpi-lb">Possuem Site</div>
+          <div class="kpi-v" style="color:#3b82f6">82%</div>
+          <div class="kpi-s">9 de 11 rivais</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-ic">🔍</div>
+          <div class="kpi-lb">Google Ads</div>
+          <div class="kpi-v" style="color:#ef4444">9%</div>
+          <div class="kpi-s">apenas 1 rival anuncia</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-ic">📘</div>
+          <div class="kpi-lb">Meta Ads</div>
+          <div class="kpi-v" style="color:#ef4444">0%</div>
+          <div class="kpi-s">nenhum rival anuncia</div>
+        </div>
+        <div class="kpi gold-kpi">
+          <div class="kpi-ic">⭐</div>
+          <div class="kpi-lb">Score Germânica</div>
+          <div class="kpi-v">100</div>
+          <div class="kpi-s">líder digital absoluta</div>
+        </div>
+      </div>
+      <div class="charts-2col">
+        <div class="card flex-col">
+          <div class="ct">🏆 <em>Ranking de Maturidade Digital</em> — Score 0–100</div>
+          <div class="cw"><canvas id="cRanking"></canvas></div>
+        </div>
+        <div class="card flex-col">
+          <div class="ct">🕸️ <em>Radar Comparativo</em> — Germânica vs Mercado</div>
+          <div class="cw"><canvas id="cRadar"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PANEL 1: CANAIS DIGITAIS ── -->
+    <div class="panel" id="p1">
+      <div class="donuts-row">
+        <div class="donut-card">
+          <div class="ct" style="margin-bottom:8px;">🌐 <em>Site Profissional</em></div>
+          <div class="donut-inner">
+            <canvas id="dSite"></canvas>
+            <div class="donut-lbl" id="lSite"></div>
+          </div>
+        </div>
+        <div class="donut-card">
+          <div class="ct" style="margin-bottom:8px;">📸 <em>Instagram</em></div>
+          <div class="donut-inner">
+            <canvas id="dInsta"></canvas>
+            <div class="donut-lbl" id="lInsta"></div>
+          </div>
+        </div>
+        <div class="donut-card">
+          <div class="ct" style="margin-bottom:8px;">🔍 <em>Google Ads</em></div>
+          <div class="donut-inner">
+            <canvas id="dGoogle"></canvas>
+            <div class="donut-lbl" id="lGoogle"></div>
+          </div>
+        </div>
+        <div class="donut-card">
+          <div class="ct" style="margin-bottom:8px;">📘 <em>Meta Ads</em></div>
+          <div class="donut-inner">
+            <canvas id="dMeta"></canvas>
+            <div class="donut-lbl" id="lMeta"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card flex-col channel-card">
+        <div class="ct">📡 <em>Taxa de Adoção por Canal</em> — 12 players incluindo Germânica</div>
+        <div class="cw"><canvas id="cChannel"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ── PANEL 2: TABELA ── -->
+    <div class="panel" id="p2">
+      <div class="card table-card">
+        <div class="ct">📋 <em>Análise Completa</em> — 12 empresas · Blumenau, SC · Março 2026</div>
+        <div class="tbl-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Empresa</th>
+                <th>Porte</th>
+                <th>Site</th>
+                <th>Google SEO</th>
+                <th>Instagram</th>
+                <th>Google Ads</th>
+                <th>Meta Ads</th>
+                <th>CRM</th>
+                <th>Score Digital</th>
+              </tr>
+            </thead>
+            <tbody id="tBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PANEL 3: JORNADA ── -->
+    <div class="panel" id="p3">
+      <div class="ins-row">
+        <div class="ins" style="border-color:rgba(240,165,0,.25);">
+          <div class="ins-n" style="color:#f0a500">+30 pts</div>
+          <div class="ins-t">À frente do 2º colocado</div>
+          <div class="ins-d">A Fator Contabilidade, maior concorrente com 150+ colaboradores, tem score 70. Com a Sampaio, a Germânica está 30 pontos acima do melhor rival local.</div>
+        </div>
+        <div class="ins" style="border-color:rgba(34,197,94,.25);">
+          <div class="ins-n" style="color:#22c55e">91%</div>
+          <div class="ins-t">Dos rivais sem tráfego pago</div>
+          <div class="ins-d">10 de 11 concorrentes não investem em Google Ads nem Meta Ads. A Germânica já opera em ambas as plataformas — capturando leads que os rivais ignoram.</div>
+        </div>
+        <div class="ins" style="border-color:rgba(147,51,234,.25);">
+          <div class="ins-n" style="color:#c084fc">Única</div>
+          <div class="ins-t">Com CRM implementado</div>
+          <div class="ins-d">Nenhum concorrente possui CRM estruturado. A Germânica já opera com gestão de relacionamento profissional, aumentando retenção e crescimento previsível.</div>
+        </div>
+      </div>
+      <div class="tl-card">
+        <div class="tl-head">📅 <em>Jornada Digital da Germânica com a Sampaio Assessoria de Marketing</em></div>
+        <div class="timeline">
+          <div class="tl-it">
+            <div class="tl-dt">Jan 2026</div>
+            <div class="tl-dot done"></div>
+            <div class="tl-nm">Instagram</div>
+            <div class="tl-sb">Perfil alinhado e ativo</div>
+          </div>
+          <div class="tl-it">
+            <div class="tl-dt">Jan 2026</div>
+            <div class="tl-dot done"></div>
+            <div class="tl-nm">Meta Ads</div>
+            <div class="tl-sb">Campanhas rodando</div>
+          </div>
+          <div class="tl-it">
+            <div class="tl-dt">Fev 2026</div>
+            <div class="tl-dot done"></div>
+            <div class="tl-nm">Site Profissional</div>
+            <div class="tl-sb">Desenvolvido e publicado</div>
+          </div>
+          <div class="tl-it">
+            <div class="tl-dt">Fev 2026</div>
+            <div class="tl-dot done"></div>
+            <div class="tl-nm">Google SEO</div>
+            <div class="tl-sb">Indexado no Google</div>
+          </div>
+          <div class="tl-it">
+            <div class="tl-dt">Mar 2026</div>
+            <div class="tl-dot done"></div>
+            <div class="tl-nm">CRM</div>
+            <div class="tl-sb">Implementado</div>
+          </div>
+          <div class="tl-it">
+            <div class="tl-dt">Mar 2026</div>
+            <div class="tl-dot active"></div>
+            <div class="tl-nm">Google Ads</div>
+            <div class="tl-sb">Iniciando agora ⚡</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+/* ── TAB SWITCH ── */
+function go(i) {
+  document.querySelectorAll('.tab').forEach((t,j)   => t.classList.toggle('active', i===j));
+  document.querySelectorAll('.panel').forEach((p,j) => p.classList.toggle('active', i===j));
+}
+
+/* ── DATA ── */
+const D = [
+  {n:"Germânica Contabilidade", p:"Médio",   cli:true,  site:true,  seo:true,  ig:true,  ga:"s", ma:true,  crm:true,  sc:100, url:"germanicacontabilidade.com.br"},
+  {n:"Fator Contabilidade",     p:"Grande",  cli:false, site:true,  seo:true,  ig:true,  ga:true,ma:false, crm:false, sc:70,  url:"fatorcontabilidade.com.br"},
+  {n:"Deschamps Contabilidade", p:"Médio",   cli:false, site:true,  seo:true,  ig:true,  ga:false,ma:false,crm:false, sc:50,  url:"contabilidadedeschamps.com.br"},
+  {n:"Voltolini Contabilidade", p:"Médio",   cli:false, site:true,  seo:true,  ig:true,  ga:false,ma:false,crm:false, sc:50,  url:"contabilidadevoltolini.com.br"},
+  {n:"AML Contabilidade",       p:"Grande",  cli:false, site:true,  seo:true,  ig:false, ga:false,ma:false,crm:false, sc:35,  url:"amlcontabilidade.com.br"},
+  {n:"Escopo Contabilidade",    p:"Grande",  cli:false, site:true,  seo:true,  ig:false, ga:false,ma:false,crm:false, sc:35,  url:"escopo.com.br"},
+  {n:"Nominal Contabilidade",   p:"Médio",   cli:false, site:true,  seo:true,  ig:false, ga:false,ma:false,crm:false, sc:35,  url:"nominalcontabilidade.com"},
+  {n:"Tambosi Contadores",      p:"Médio",   cli:false, site:true,  seo:true,  ig:false, ga:false,ma:false,crm:false, sc:35,  url:"tambosicontadores.com.br"},
+  {n:"ESCOBLU",                 p:"Grande",  cli:false, site:true,  seo:true,  ig:false, ga:false,ma:false,crm:false, sc:35,  url:"escoblu.com.br"},
+  {n:"Balsanelli Contabilidade",p:"Pequeno", cli:false, site:true,  seo:true,  ig:false, ga:false,ma:false,crm:false, sc:35,  url:"balsanelli.com.br"},
+  {n:"Garcia Contabilidade",    p:"Pequeno", cli:false, site:false, seo:false, ig:true,  ga:false,ma:false,crm:false, sc:15,  url:""},
+  {n:"JMF Contabilidade",       p:"Pequeno", cli:false, site:false, seo:false, ig:true,  ga:false,ma:false,crm:false, sc:15,  url:""},
+];
+const N = D.length;
+
+/* ── CHART DEFAULTS ── */
+Chart.defaults.color        = '#1e3050';
+Chart.defaults.borderColor  = '#18284a';
+Chart.defaults.font.family  = "'Inter', sans-serif";
+
+function scCol(s){ return s>=80?'#f0a500':s>=60?'#9333ea':s>=40?'#3b82f6':'#2d4060'; }
+
+/* ── RANKING ── */
+const ranked = [...D].sort((a,b)=>b.sc-a.sc);
+new Chart('cRanking',{
+  type:'bar',
+  data:{
+    labels: ranked.map(c=>c.n.replace(' Contabilidade','').replace(' Contadores','')),
+    datasets:[{
+      data: ranked.map(c=>c.sc),
+      backgroundColor: ranked.map(c=> c.cli?'rgba(240,165,0,.82)':c.sc>=60?'rgba(147,51,234,.6)':c.sc>=40?'rgba(59,130,246,.55)':'rgba(30,48,80,.6)'),
+      borderColor:     ranked.map(c=> c.cli?'#f0a500':c.sc>=60?'#9333ea':c.sc>=40?'#3b82f6':'#18284a'),
+      borderWidth:1, borderRadius:4,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, indexAxis:'y',
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>` Score: ${ctx.parsed.x}/100`}}
+    },
+    scales:{
+      x:{beginAtZero:true,max:100, grid:{color:'rgba(255,255,255,.03)'}, ticks:{color:'#1e3050',font:{size:10},callback:v=>v}},
+      y:{grid:{display:false}, ticks:{color:ctx=>ranked[ctx.index]?.cli?'#f0a500':'#3a5070', font:{size:10, weight:ctx=>ranked[ctx.index]?.cli?'700':'400'}}}
+    }
+  }
+});
+
+/* ── RADAR ── */
+new Chart('cRadar',{
+  type:'radar',
+  data:{
+    labels:['Site','SEO','Instagram','Google Ads','Meta Ads','CRM'],
+    datasets:[
+      {label:'Germânica (Sampaio)',   data:[5,5,4,5,5,5], borderColor:'#f0a500', backgroundColor:'rgba(240,165,0,.12)', borderWidth:2.5, pointBackgroundColor:'#f0a500', pointRadius:4},
+      {label:'Fator (melhor rival)', data:[5,5,4,5,0,0], borderColor:'#9333ea', backgroundColor:'rgba(147,51,234,.08)', borderWidth:1.5, pointBackgroundColor:'#9333ea', pointRadius:3},
+      {label:'Média dos rivais',     data:[3.8,3.8,1.8,.3,0,0], borderColor:'#1e3050', backgroundColor:'rgba(30,48,80,.07)', borderWidth:1, borderDash:[5,5], pointBackgroundColor:'#1e3050', pointRadius:3},
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{usePointStyle:true,padding:12,font:{size:10}}}},
+    scales:{r:{beginAtZero:true,max:5, ticks:{display:false}, grid:{color:'rgba(255,255,255,.05)'}, angleLines:{color:'rgba(255,255,255,.05)'}, pointLabels:{color:'#3a5070',font:{size:10,weight:'600'}}}}
+  }
+});
+
+/* ── CHANNEL BAR ── */
+const CHS=[
+  {l:'Site Profissional', n:D.filter(c=>c.site).length,  c:'#3b82f6'},
+  {l:'Google SEO',        n:D.filter(c=>c.seo).length,   c:'#22c55e'},
+  {l:'Instagram',         n:D.filter(c=>c.ig).length,    c:'#ec4899'},
+  {l:'Google Ads',        n:D.filter(c=>c.ga===true||c.ga==='s').length, c:'#f0a500'},
+  {l:'Meta Ads',          n:D.filter(c=>c.ma).length,    c:'#4267B2'},
+  {l:'CRM',               n:D.filter(c=>c.crm).length,   c:'#9333ea'},
+];
+new Chart('cChannel',{
+  type:'bar',
+  data:{
+    labels: CHS.map(c=>c.l),
+    datasets:[{
+      data: CHS.map(c=>+(c.n/N*100).toFixed(1)),
+      backgroundColor: CHS.map(c=>c.c+'BB'),
+      borderColor:     CHS.map(c=>c.c),
+      borderWidth:1, borderRadius:6,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.y}% (${CHS[ctx.dataIndex].n} de ${N})`}}},
+    scales:{
+      x:{grid:{display:false}, ticks:{color:'#3a5070',font:{size:11,weight:'600'}}},
+      y:{beginAtZero:true,max:100, grid:{color:'rgba(255,255,255,.03)'}, ticks:{color:'#1e3050',callback:v=>v+'%'}}
+    }
+  }
+});
+
+/* ── DONUTS ── */
+function mkD(cId,lId,yes,clr,sub){
+  const pct=Math.round(yes/N*100);
+  document.getElementById(lId).innerHTML=`<div class="d-pct" style="color:${clr}">${pct}%</div><div class="d-sub">${sub}</div>`;
+  new Chart(cId,{
+    type:'doughnut',
+    data:{labels:['Sim','Não'],datasets:[{data:[yes,N-yes],backgroundColor:[clr+'AA','rgba(255,255,255,.03)'],borderColor:[clr,'rgba(255,255,255,.03)'],borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed}`}}}}
+  });
+}
+mkD('dSite',  'lSite',  D.filter(c=>c.site).length, '#3b82f6','têm site');
+mkD('dInsta', 'lInsta', D.filter(c=>c.ig).length,   '#ec4899','Instagram');
+mkD('dGoogle','lGoogle',D.filter(c=>c.ga===true||c.ga==='s').length,'#f0a500','Google Ads');
+mkD('dMeta',  'lMeta',  D.filter(c=>c.ma).length,   '#4267B2','Meta Ads');
+
+/* ── TABLE ── */
+function bdg(v){ if(v===true)return'<span class="bdg y">✅ Sim</span>';if(v==='s')return'<span class="bdg s">⚡ Iniciando</span>';return'<span class="bdg n">— Não</span>'; }
+const ts=[...D].sort((a,b)=>b.sc-a.sc);
+ts.forEach(c=>{
+  const tr=document.createElement('tr');
+  if(c.cli)tr.className='cli';
+  const pc=c.cli?'c':c.p==='Grande'?'g':c.p==='Médio'?'m':'p';
+  const s=scCol(c.sc);
+  tr.innerHTML=`
+    <td><div class="co ${c.cli?'gd':''}">${c.cli?'⭐ ':''}${c.n}</div><div class="co-url">${c.url||'—'}</div></td>
+    <td><span class="pb ${pc}">${c.cli?'Cliente':c.p}</span></td>
+    <td>${bdg(c.site)}</td>
+    <td>${bdg(c.seo)}</td>
+    <td>${bdg(c.ig)}</td>
+    <td>${bdg(c.ga)}</td>
+    <td>${bdg(c.ma)}</td>
+    <td>${bdg(c.crm)}</td>
+    <td><div class="sc-row"><div class="sc-trk"><div class="sc-fill" style="width:${c.sc}%;background:${s}"></div></div><span class="sc-n" style="color:${s}">${c.sc}</span></div></td>`;
+  document.getElementById('tBody').appendChild(tr);
+});
+</script>
+</body>
+</html>
